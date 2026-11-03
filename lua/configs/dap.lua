@@ -1,9 +1,15 @@
 local dap = require "dap"
 local dapui = require "dapui"
 
+-- Mason exposes codelldb as a .cmd shim, which libuv cannot spawn directly on Windows. Prefer the real executable.
+local codelldb = vim.fn.stdpath "data" .. "/mason/packages/codelldb/extension/adapter/codelldb.exe"
+if vim.fn.executable(codelldb) == 0 then
+  codelldb = "codelldb"
+end
+
 dap.adapters.codelldb = {
   type = "executable",
-  command = "codelldb",
+  command = codelldb,
   detached = false,
 }
 

@@ -2,9 +2,11 @@ return {
   {
     "stevearc/conform.nvim",
     event = "BufWritePre",
+    cmd = "ConformInfo",
     opts = require "configs.conform",
   },
-{
+
+  {
     "mrcjkb/rustaceanvim",
     version = "^6",
     ft = { "rust" },
@@ -22,7 +24,7 @@ return {
               },
             },
           },
-        }
+        },
       }
     end,
 
@@ -53,7 +55,7 @@ return {
       },
     },
   },
-  -- These are some examples, uncomment them if you want to see them work!
+
   {
     "neovim/nvim-lspconfig",
     config = function()
@@ -65,14 +67,24 @@ return {
     "nvim-treesitter/nvim-treesitter",
     opts = {
       ensure_installed = {
+        "bash",
         "c",
-        "cpp",
         "cmake",
+        "cpp",
         "json",
         "lua",
+        "luadoc",
+        "markdown",
+        "markdown_inline",
+        "printf",
+        "python",
+        "qmldir",
         "qmljs",
+        "rust",
+        "toml",
         "vim",
         "vimdoc",
+        "yaml",
       },
     },
   },
@@ -89,6 +101,7 @@ return {
         { "<leader>d", group = "Debug / diagnostics" },
         { "<leader>f", group = "Find / format" },
         { "<leader>g", group = "Git" },
+        { "<leader>r", group = "Rust / relative number" },
         { "<leader>t", group = "Terminal / themes" },
       },
     },
@@ -122,6 +135,7 @@ return {
         override_file_sorter = true,
         case_mode = "smart_case",
       }
+      opts.extensions_list = opts.extensions_list or {}
       table.insert(opts.extensions_list, "fzf")
       return opts
     end,
@@ -130,14 +144,21 @@ return {
   {
     "Civitasv/cmake-tools.nvim",
     dependencies = { "nvim-lua/plenary.nvim" },
+    -- Load on C/C++/CMake buffers so cmake_regenerate_on_save is active from the start.
+    ft = { "c", "cpp", "cmake" },
     cmd = {
       "CMakeBuild",
       "CMakeClean",
       "CMakeDebug",
       "CMakeGenerate",
       "CMakeRun",
+      "CMakeRunTest",
+      "CMakeSelectBuildPreset",
       "CMakeSelectBuildTarget",
+      "CMakeSelectBuildType",
       "CMakeSelectConfigurePreset",
+      "CMakeSelectLaunchTarget",
+      "CMakeStopRunner",
     },
     opts = require "configs.cmake",
   },
@@ -147,6 +168,7 @@ return {
     dependencies = {
       "nvim-neotest/nvim-nio",
       "rcarriga/nvim-dap-ui",
+      { "theHamsta/nvim-dap-virtual-text", opts = {} },
     },
     config = function()
       require "configs.dap"
