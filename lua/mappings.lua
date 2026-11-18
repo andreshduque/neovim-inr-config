@@ -1,3 +1,5 @@
+-- Load NvChad's base maps first (including <leader>x to close the current buffer
+-- and Tab / Shift-Tab to cycle through buffers), then apply local overrides.
 require "nvchad.mappings"
 
 -- add yours here
@@ -5,13 +7,16 @@ require "nvchad.mappings"
 local map = vim.keymap.set
 local unmap = vim.keymap.del
 
+-- General editing shortcuts. The leader key is Space; keymap descriptions are
+-- also shown by WhichKey where available.
 map("n", ";", ":", { desc = "CMD enter command mode" })
-map("i", "jk", "<ESC>")
+map("i", "jk", "<ESC>", { desc = "Exit insert mode" })
 
 -- Duplicates of <leader>gc / <leader>gs; <leader>c is reserved for CMake / code.
 pcall(unmap, "n", "<leader>cm")
 pcall(unmap, "n", "<leader>gt")
 
+-- CMake Tools actions and the code inlay-hint toggle use the <leader>c group.
 map("n", "<leader>cg", "<cmd>CMakeGenerate<cr>", { desc = "CMake generate" })
 map("n", "<leader>cb", "<cmd>CMakeBuild<cr>", { desc = "CMake build" })
 map("n", "<leader>cr", "<cmd>CMakeRun<cr>", { desc = "CMake run" })
@@ -27,39 +32,45 @@ map("n", "<leader>ci", function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = 0 }, { bufnr = 0 })
 end, { desc = "Code toggle inlay hints" })
 
+local cpp_globs = { "*.h", "*.hpp", "*.cpp", "*.cxx", "*.cmake", "CMakeLists.txt" }
+
+local function repo_root()
+  return vim.fs.root(0, ".git") or vim.fn.getcwd()
+end
+
+-- Telescope searches restricted to C/C++ and CMake source/config files.
+map("n", "<leader>fc", function()
+  local cmd = { "rg", "--files" }
+  for _, glob in ipairs(cpp_globs) do
+    vim.list_extend(cmd, { "--glob", glob })
+  end
+  require("telescope.builtin").find_files { cwd = repo_root(), find_command = cmd, prompt_title = "Find C++ Files" }
+end, { desc = "telescope find C++ files" })
+
+map("n", "<leader>fg", function()
+  require("telescope.builtin").live_grep { cwd = repo_root(), glob_pattern = cpp_globs, prompt_title = "Grep C++ Files" }
+end, { desc = "telescope grep C++ files" })
+
+-- Git actions: LazyGit for the full UI, Telescope for branches/commits/status.
 map("n", "<leader>gg", "<cmd>LazyGit<cr>", { desc = "Git LazyGit" })
 map("n", "<leader>gb", "<cmd>Telescope git_branches<cr>", { desc = "Git branches" })
 map("n", "<leader>gc", "<cmd>Telescope git_commits<cr>", { desc = "Git commits" })
 map("n", "<leader>gs", "<cmd>Telescope git_status<cr>", { desc = "Git status" })
 
--- Terminals share ids with NvChad's <A-i>/<A-h>/<A-v>, which also work from inside the terminal.
--- Leader mappings stay normal-mode only so typing a space in a terminal is never delayed.
-map("n", "<leader>tf", function()
-  require("nvchad.term").toggle { pos = "float", id = "floatTerm" }
-end, { desc = "Terminal floating (<A-i>)" })
-map("n", "<leader>ts", function()
-  require("nvchad.term").toggle { pos = "sp", id = "htoggleTerm" }
-end, { desc = "Terminal horizontal split (<A-h>)" })
-map("n", "<leader>tv", function()
-  require("nvchad.term").toggle { pos = "vsp", id = "vtoggleTerm" }
-end, { desc = "Terminal vertical (<A-v>)" })
+-- Remove NvChad's built-in terminal shortcuts; this config uses Alt+arrows
+-- for window layout instead.
+pcall(unmap, "n", "<leader>h")
+pcall(unmap, "n", "<leader>v")
+pcall(unmap, { "n", "t" }, "<A-i>")
+pcall(unmap, { "n", "t" }, "<A-h>")
+pcall(unmap, { "n", "t" }, "<A-v>")
+pcall(unmap, "t", "<C-x>")
 
-local function toggle_claude()
-  require("nvchad.term").toggle {
-    pos = "float",
-    id = "claudeTerm",
-    cmd = "claude",
-    float_opts = {
-      width = 0.9,
-      height = 0.9,
-      row = 0.05,
-      col = 0.05,
-    },
-  }
-end
-map("n", "<leader>aa", toggle_claude, { desc = "AI Claude terminal (<A-a>)" })
-map({ "n", "t" }, "<A-a>", toggle_claude, { desc = "AI Claude terminal" })
+-- Duplicate the current buffer in a vertical split on the requested side.
+map("n", "<A-Left>", "<cmd>leftabove vsplit<cr>", { desc = "window split left" })
+map("n", "<A-Right>", "<cmd>rightbelow vsplit<cr>", { desc = "window split right" })
 
+-- nvim-dap / dap-ui controls for breakpoints, execution, stepping, and UI.
 map("n", "<leader>db", function()
   require("dap").toggle_breakpoint()
 end, { desc = "Debug breakpoint" })

@@ -1,4 +1,5 @@
 return {
+  -- Format buffers before saving; formatter selection lives in configs/conform.lua.
   {
     "stevearc/conform.nvim",
     event = "BufWritePre",
@@ -6,6 +7,8 @@ return {
     opts = require "configs.conform",
   },
 
+  -- Rust language-server integration. Rust-only <leader>r mappings are defined
+  -- with this spec so they load only for Rust buffers.
   {
     "mrcjkb/rustaceanvim",
     version = "^6",
@@ -53,9 +56,74 @@ return {
         desc = "Rust open Cargo.toml",
         ft = "rust",
       },
+      {
+        "<leader>rd",
+        "<cmd>RustLsp debuggables<CR>",
+        desc = "Rust debuggables",
+        ft = "rust",
+      },
+      {
+        "<leader>rt",
+        "<cmd>RustLsp testables<CR>",
+        desc = "Rust testables",
+        ft = "rust",
+      },
+      {
+        "<leader>ra",
+        "<cmd>RustLsp codeAction<CR>",
+        desc = "Rust code action",
+        ft = "rust",
+      },
+      {
+        "<leader>rh",
+        "<cmd>RustLsp hover actions<CR>",
+        desc = "Rust hover actions",
+        ft = "rust",
+      },
+      {
+        "<leader>rD",
+        "<cmd>RustLsp renderDiagnostic<CR>",
+        desc = "Rust render diagnostic",
+        ft = "rust",
+      },
     },
   },
 
+  -- Cargo.toml helper for dependency versions/features, upgrades, and docs.
+  -- Its buffer-local <leader>C mappings are installed only in Cargo.toml files.
+  {
+    "saecki/crates.nvim",
+    tag = "stable",
+    event = { "BufRead Cargo.toml" },
+    opts = {
+      lsp = {
+        enabled = true,
+        actions = true,
+        completion = true,
+        hover = true,
+      },
+    },
+
+    init = function()
+      vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+        pattern = "Cargo.toml",
+        callback = function(args)
+          local function map(lhs, fn, desc)
+            vim.keymap.set("n", lhs, function()
+              require("crates")[fn]()
+            end, { buffer = args.buf, desc = desc })
+          end
+          map("<leader>Cv", "show_versions_popup", "Crates show versions")
+          map("<leader>Cf", "show_features_popup", "Crates show features")
+          map("<leader>Cu", "upgrade_crate", "Crates upgrade crate")
+          map("<leader>CA", "upgrade_all_crates", "Crates upgrade all")
+          map("<leader>Cd", "open_documentation", "Crates open docs.rs")
+        end,
+      })
+    end,
+  },
+
+  -- NvChad's LSP defaults plus project-specific server and buffer mappings.
   {
     "neovim/nvim-lspconfig",
     config = function()
@@ -63,6 +131,8 @@ return {
     end,
   },
 
+  -- Syntax parsing/highlighting and related language features; parsers are
+  -- installed from the list below.
   {
     "nvim-treesitter/nvim-treesitter",
     opts = {
@@ -89,6 +159,7 @@ return {
     },
   },
 
+  -- Displays descriptions and grouped prefixes for leader-key mappings.
   {
     "folke/which-key.nvim",
     lazy = false,
@@ -96,17 +167,19 @@ return {
       delay = 250,
       preset = "modern",
       spec = {
-        { "<leader>a", group = "AI" },
         { "<leader>c", group = "CMake / code" },
+        { "<leader>C", group = "Crates" },
         { "<leader>d", group = "Debug / diagnostics" },
         { "<leader>f", group = "Find / format" },
         { "<leader>g", group = "Git" },
         { "<leader>r", group = "Rust / relative number" },
-        { "<leader>t", group = "Terminal / themes" },
+        { "<leader>t", group = "Themes" },
       },
     },
   },
 
+  -- LazyGit is loaded when one of its commands is invoked; <leader>gg is in
+  -- lua/mappings.lua. plenary.nvim is a required dependency.
   {
     "kdheepak/lazygit.nvim",
     cmd = {
@@ -119,6 +192,8 @@ return {
     dependencies = { "nvim-lua/plenary.nvim" },
   },
 
+  -- File/buffer search and live grep; C/C++-specific mappings are in
+  -- lua/mappings.lua. The native fzf extension improves Telescope sorting.
   {
     "nvim-telescope/telescope.nvim",
     dependencies = {
@@ -141,6 +216,8 @@ return {
     end,
   },
 
+  -- CMake project configure/build/run/test commands; loaded for C, C++, and
+  -- CMake buffers. Keybindings are grouped under <leader>c in lua/mappings.lua.
   {
     "Civitasv/cmake-tools.nvim",
     dependencies = { "nvim-lua/plenary.nvim" },
@@ -163,6 +240,8 @@ return {
     opts = require "configs.cmake",
   },
 
+  -- Debug Adapter Protocol support, UI, and virtual text; controls are mapped
+  -- under <leader>d in lua/mappings.lua.
   {
     "mfussenegger/nvim-dap",
     dependencies = {
@@ -173,5 +252,16 @@ return {
     config = function()
       require "configs.dap"
     end,
+  },
+
+  -- Project file explorer; customize its width here. NvChad provides the
+  -- standard <C-n> toggle and <leader>e focus mappings.
+  {
+    "nvim-tree/nvim-tree.lua",
+    opts = {
+      view = {
+        width = 50,
+      },
+    },
   },
 }

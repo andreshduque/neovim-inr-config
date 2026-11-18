@@ -4,6 +4,7 @@ local formatters_by_ft = {
   cpp = { "clang_format" },
   objc = { "clang_format" },
   objcpp = { "clang_format" },
+  rust = { "rustfmt", lsp_format = "fallback" },
 }
 
 -- qmlformat ships with Qt 6. Enable it only after Qt's bin directory is on PATH.
